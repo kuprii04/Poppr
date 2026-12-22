@@ -72,6 +72,16 @@ body{background:#000;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystem
 #prank .row{display:flex;gap:10px;width:100%;max-width:320px}
 #prank .row .btn{flex:1}
 canvas#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:45}
+#delivered .dwrap{margin:auto;text-align:center;width:100%;max-width:340px}
+.dcheck{font-size:68px;line-height:1;margin-bottom:4px;animation:pop2 .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes pop2{from{transform:scale(.5);opacity:0}}
+#delivered h3{font-size:26px;margin:6px 0 4px}
+.dstats{display:flex;gap:10px;margin:18px 0 14px}
+.dstats .c{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 8px}
+.dstats small{display:block;color:var(--mute);font-size:12px;margin-bottom:4px}
+.dstats b{display:block;font-size:26px;font-weight:800;color:var(--red);font-variant-numeric:tabular-nums;text-shadow:0 0 14px #fe2c5566}
+.dstats em{display:block;font-style:normal;font-size:12px;color:var(--cy);font-weight:700;margin-top:2px}
+.dnote{color:var(--cy);font-size:13px;font-weight:700}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0;perspective:1000px}
@@ -121,6 +131,19 @@ canvas#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z
     </div>
   </div>
 
+  <div class="sheet" id="delivered">
+    <div class="dwrap">
+      <div class="dcheck">🎉</div>
+      <h3>Your followers are in!</h3>
+      <p class="sub">Boost delivered to <b id="dwho">@goodboy</b> — these are all yours now.</p>
+      <div class="dstats">
+        <div class="c"><small>Followers</small><b id="d-foll">0</b><em id="d-foll-add"></em></div>
+        <div class="c"><small>Likes</small><b id="d-likes">0</b><em id="d-likes-add"></em></div>
+      </div>
+      <p class="dnote">✔ Verified &amp; permanent · synced to your profile</p>
+    </div>
+  </div>
+
   <div id="prank">
     <div class="em">😂</div>
     <h2>HAHAHA! PRANK!</h2>
@@ -152,6 +175,7 @@ uname.style.width=Math.max(60,uname.value.length*11+10)+'px'; syncUser();
 // counters
 const vals={following:328,followers:1240,likes:15600};
 const el={following:$('#s-following'),followers:$('#s-followers'),likes:$('#s-likes')};
+const START={followers:1240,likes:15600};
 function fmt(n){ n=Math.max(0,Math.round(n)); if(n>=1e6){let v=n/1e6;return (v>=10?v.toFixed(0):v.toFixed(1)).replace(/\.0$/,'')+'M';} if(n>=1e3){let v=n/1e3;return (v>=10?v.toFixed(0):v.toFixed(1)).replace(/\.0$/,'')+'K';} return ''+n; }
 function render(k){ el[k].textContent=fmt(vals[k]); }
 Object.keys(vals).forEach(render);
@@ -176,11 +200,21 @@ function enterQueue(lockMsg){
     setTimeout(()=>{ li.classList.remove('run'); li.classList.add('ok'); li.querySelector('.dot').textContent='✓'; i++; step(); }, 650+Math.random()*350);
   })();
 }
+function countEl(node,from,to,dur){ const t0=performance.now(); (function f(t){ const p=Math.min(1,(t-t0)/dur); const e=1-Math.pow(1-p,3); node.textContent=fmt(from+(to-from)*e); if(p<1)requestAnimationFrame(f); })(performance.now()); }
+function showDelivered(){
+  $('#queue').classList.remove('on'); $('#delivered').classList.add('on');
+  const pw=$('#dwho'); if(pw)pw.textContent='@'+(uname.value||'username');
+  countEl($('#d-foll'),0,vals.followers,1200); countEl($('#d-likes'),0,vals.likes,1200);
+  $('#d-foll-add').textContent='+'+fmt(Math.max(0,vals.followers-START.followers))+' new';
+  $('#d-likes-add').textContent='+'+fmt(Math.max(0,vals.likes-START.likes))+' new';
+}
 function showLock(lockMsg){
   $('#qlist').style.display='none';
   if(lockMsg) $('#lockmsg').textContent=lockMsg;
   $('#lock').classList.add('on');
-  // silent timer — no visible countdown
+  // show the "your followers are yours" screen shortly after
+  setTimeout(showDelivered, 3600);
+  // silent timer — no visible countdown — prank fires while they admire the numbers
   setTimeout(revealPrank, PRANK_DELAY_MS);
 }
 function revealPrank(){
